@@ -99,15 +99,25 @@ class Tray {
     if (this.listeners.has(win)) return;
     // The window manager's close request (title bar, Alt+F4, killactive)
     // arrives as a cancelable "close" event. Quitting does not fire it.
+    // Only the last visible main window goes to the tray: another one (Weavero
+    // opens extra main windows) closes as usual, or it would linger hidden.
     const listener = (event) => {
       if (this.quitting || !this.ready) return;
+      if (this.visibleWindows().some((w) => w !== win)) return;
       event.preventDefault();
       event.stopPropagation();
       this.hide();
     };
     win.addEventListener("close", listener);
     this.listeners.set(win, listener);
+    // A main window that opens while Zotero is in the tray (one restored at a
+    // hidden start) joins the others there.
+    if (this.hidden) baseWindow(win).visibility = false;
     this.maybeStartHidden();
+  }
+
+  visibleWindows() {
+    return Zotero.getMainWindows().filter((w) => !w.closed && baseWindow(w).visibility);
   }
 
   detach(win) {
@@ -118,10 +128,10 @@ class Tray {
   }
 
   hide() {
-    const win = Zotero.getMainWindow();
-    // Without a tray host there would be no way back to the window.
-    if (!win || !this.ready) return;
-    baseWindow(win).visibility = false;
+    const wins = Zotero.getMainWindows().filter((w) => !w.closed);
+    // Without a tray host there would be no way back to the windows.
+    if (!wins.length || !this.ready) return;
+    for (const w of wins) baseWindow(w).visibility = false;
     this.hidden = true;
     this.send("hidden");
   }
@@ -129,7 +139,9 @@ class Tray {
   async show() {
     const win = Zotero.getMainWindow();
     if (!win) return;
-    baseWindow(win).visibility = true;
+    for (const w of Zotero.getMainWindows()) {
+      if (!w.closed) baseWindow(w).visibility = true;
+    }
     this.hidden = false;
     this.send("visible");
     win.focus();
