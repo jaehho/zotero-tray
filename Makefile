@@ -17,7 +17,8 @@ $(XPI): $(shell find addon -type f -not -path '*/__pycache__/*')
 	rm -f $@
 	cd addon && zip -qrX ../$@ . -x '*/__pycache__/*'
 
-test:            ## the helper's D-Bus contract, on a private session bus
+test:            ## the close events, and the helper's D-Bus contract on a private session bus
+	node --test tests/
 	dbus-run-session -- python -m unittest discover -s tests -v
 
 lint:            ## ruff

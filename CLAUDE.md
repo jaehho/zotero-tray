@@ -6,4 +6,4 @@ Shared Zotero 10 install/API traps: `gh issue list -R jaehho/zotero --label gotc
 
 ## Commands
 
-`make test` (D-Bus helper contract) · `make xpi` · `make lint` · `make release`
+`make test` (close events, D-Bus helper contract) · `make xpi` · `make lint` · `make release`
