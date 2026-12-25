@@ -13,6 +13,8 @@ const PREF_BRANCH = "extensions.zotero-tray.";
 const HELPER = "zotero-tray-helper.py";
 const RESTART_DELAY_MS = 2000;
 const MAX_RESTARTS = 3;
+const CLOSE_EVENTS = ["close", "DOMWindowClose"];
+const START_HIDDEN = "ZOTERO_TRAY_START_HIDDEN";
 
 const { Subprocess } = ChromeUtils.importESModule(
   "resource://gre/modules/Subprocess.sys.mjs"
@@ -47,7 +49,9 @@ class Tray {
   constructor(rootURI, appStartup) {
     this.rootURI = rootURI;
     // Auto-hide is for a launcher-started app, not for enabling the plugin.
-    this.startedHidden = !appStartup;
+    this.startHidden = appStartup && !!Services.env.get(START_HIDDEN);
+    // Zotero's own restart hands its environment on, and must show the window (#3).
+    Services.env.set(START_HIDDEN, "");
     this.listeners = new Map();
     this.proc = null;
     this.ready = false;
@@ -98,17 +102,21 @@ class Tray {
   attach(win) {
     if (this.listeners.has(win)) return;
     // The window manager's close request (title bar, Alt+F4, killactive)
-    // arrives as a cancelable "close" event. Quitting does not fire it.
+    // arrives as a cancelable "close" event, and Zotero's own window.close()
+    // (Ctrl+W with only the library open) as a "DOMWindowClose" (#2), which
+    // also comes from a page inside the window that closes itself. Quitting
+    // sends DOMWindowClose too, after quit-application-granted.
     // Only the last visible main window goes to the tray: another one (Weavero
     // opens extra main windows) closes as usual, or it would linger hidden.
     const listener = (event) => {
       if (this.quitting || !this.ready) return;
+      if (event.type === "DOMWindowClose" && event.target !== win) return;
       if (this.visibleWindows().some((w) => w !== win)) return;
       event.preventDefault();
       event.stopPropagation();
       this.hide();
     };
-    win.addEventListener("close", listener);
+    for (const type of CLOSE_EVENTS) win.addEventListener(type, listener);
     this.listeners.set(win, listener);
     // A main window that opens while Zotero is in the tray (one restored at a
     // hidden start) joins the others there.
@@ -123,7 +131,7 @@ class Tray {
   detach(win) {
     const listener = this.listeners.get(win);
     if (!listener) return;
-    win.removeEventListener("close", listener);
+    for (const type of CLOSE_EVENTS) win.removeEventListener(type, listener);
     this.listeners.delete(win);
   }
 
@@ -163,10 +171,9 @@ class Tray {
   // hide once both exist. Only when the launcher asked for it — a sticky
   // pref also hid a later manual `zotero` launch (window opens, then gone).
   maybeStartHidden() {
-    if (this.startedHidden || !this.ready) return;
-    if (!Services.env.get("ZOTERO_TRAY_START_HIDDEN")) return;
+    if (!this.startHidden || !this.ready) return;
     if (!Zotero.getMainWindow()) return;
-    this.startedHidden = true;
+    this.startHidden = false;
     this.hide();
   }
 

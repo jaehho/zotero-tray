@@ -19,14 +19,16 @@ Install Plugin From File. Zotero updates it from the release after that.
 
 ## Behavior
 
-- **Close** (title bar, Alt+F4, the compositor's close) hides the window, but
-  only while a tray is running. With none, close quits as usual.
+- **Close** (title bar, Alt+F4, the compositor's close, or Ctrl+W with only the
+  library open) hides the window, but only while a tray is running. With none,
+  close quits as usual.
 - **Tray click** shows and focuses Zotero, or hides it if it already has focus.
 - **Tray menu**: Show/Hide Zotero, Quit Zotero.
 - **Running `zotero` again**, or opening a `zotero://` link, shows the window.
 - If the tray goes away while Zotero is hidden, the window comes back.
 - **Start hidden** only when the launcher sets `ZOTERO_TRAY_START_HIDDEN=1`
-  (the Hyprland tray block does). A normal launch always shows the window.
+  (the Hyprland tray block does). A normal launch always shows the window, and
+  so does a restart from inside Zotero.
 
 ## Preferences
 
@@ -38,18 +40,19 @@ Settings → Advanced → Config Editor:
 
 ## How it works
 
-`addon/bootstrap.js` cancels the window's `close` event and hides the GTK
-window, so it drops out of the compositor's window list instead of parking on a
-hidden workspace. The icon is `addon/helper/zotero-tray-helper.py`, a
-StatusNotifierItem and dbusmenu that the plugin spawns and talks to over pipes;
-the line protocol is in its docstring.
+`addon/bootstrap.js` cancels the window's `close` and `DOMWindowClose` events
+and hides the GTK window, so it drops out of the compositor's window list
+instead of parking on a hidden workspace. The icon is
+`addon/helper/zotero-tray-helper.py`, a StatusNotifierItem and dbusmenu that
+the plugin spawns and talks to over pipes; the line protocol is in its
+docstring.
 
 Wayland gives a re-shown window no focus without an activation token, so on
 Hyprland the plugin focuses it with `hyprctl`. Elsewhere, focus is up to the
 compositor.
 
-`make test` checks the helper's D-Bus side against a fake tray on a private
-bus. Tested with Zotero 10.0.1 on Hyprland 0.56.
+`make test` checks which close events hide the window, and the helper's D-Bus
+side against a fake tray on a private bus. Tested with Zotero 10.0.1 on Hyprland 0.56.
 
 For Windows, see
 [minimize-zotero-to-tray](https://github.com/B3000Kcn/minimize-zotero-to-tray),
