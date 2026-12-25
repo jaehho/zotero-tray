@@ -52,7 +52,8 @@ Hyprland the plugin focuses it with `hyprctl`. Elsewhere, focus is up to the
 compositor.
 
 `make test` checks which close events hide the window, and the helper's D-Bus
-side against a fake tray on a private bus. Tested with Zotero 10.0.1 on Hyprland 0.56.
+side against a fake tray on a private bus. Tested with Zotero
+10.0.1 on Hyprland 0.56, and with 10.0.10 and 11.0 under X11.
 
 For Windows, see
 [minimize-zotero-to-tray](https://github.com/B3000Kcn/minimize-zotero-to-tray),

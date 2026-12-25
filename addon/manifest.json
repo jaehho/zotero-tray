@@ -10,7 +10,7 @@
       "id": "zotero-tray@jaeho.dev",
       "update_url": "https://github.com/jaehho/zotero-tray/releases/latest/download/updates.json",
       "strict_min_version": "7.0",
-      "strict_max_version": "10.*"
+      "strict_max_version": "11.*"
     }
   }
 }
